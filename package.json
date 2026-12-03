@@ -66,5 +66,14 @@
     "compaction",
     "android"
   ],
-  "license": "MIT"
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/wangtianyi00001-pixel/dsh-go-token-diet.git"
+  },
+  "homepage": "https://github.com/wangtianyi00001-pixel/dsh-go-token-diet#readme",
+  "bugs": {
+    "url": "https://github.com/wangtianyi00001-pixel/dsh-go-token-diet/issues"
+  },
+  "author": "wangtianyi00001-pixel"
 }
