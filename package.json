@@ -1,6 +1,6 @@
 {
   "name": "dsh-go-token-diet",
-  "version": "2.1.0",
+  "version": "2.1.1",
   "description": "Token diet for dsh-go: see which tool results and turns are eating your context, then hand a compaction request to the agent with one tap.",
   "type": "module",
   "main": "lib/index.js",
