@@ -1,0 +1,70 @@
+{
+  "name": "dsh-token-diet",
+  "version": "2.0.0",
+  "description": "Token diet for dsh-go: see which tool results and turns are eating your context, then compact with one tap.",
+  "type": "module",
+  "main": "lib/index.js",
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    }
+  },
+  "engines": {
+    "dsh": ">=0.2.1-rc.2 <0.3.0-0"
+  },
+  "dshGo": {
+    "v": 1,
+    "title": {
+      "zh": "Token 瘦身",
+      "en": "Token Diet"
+    },
+    "icon": "chart",
+    "wants": [],
+    "contributes": {
+      "composer.strip": [
+        {
+          "id": "diet-strip",
+          "icon": "chart",
+          "panel": "diet"
+        }
+      ],
+      "panels": [
+        {
+          "id": "diet",
+          "title": {
+            "zh": "Token 瘦身",
+            "en": "Token Diet"
+          },
+          "icon": "chart",
+          "placement": [
+            "session.tab",
+            "features",
+            "chat.panel"
+          ]
+        }
+      ],
+      "turn.note": [
+        {
+          "id": "diet-note"
+        }
+      ]
+    }
+  },
+  "files": [
+    "lib/index.js",
+    "cordis.patch.yml",
+    "README.md",
+    "LICENSE"
+  ],
+  "keywords": [
+    "dsh-go",
+    "dsh",
+    "deepseek-harness",
+    "plugin",
+    "token",
+    "context",
+    "compaction",
+    "android"
+  ],
+  "license": "MIT"
+}
