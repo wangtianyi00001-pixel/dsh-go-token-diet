@@ -61,6 +61,8 @@ const actions = view.children.find((node) => node.type === 'actions')
 assert.deepEqual(actions.items.map((item) => item.action), ['compact', 'auto', 'copy'])
 
 // 5. 回合脚注
+assert.match(data.autoLabel, /自动折叠：开/)
+
 const notes = host.subscribe('diet-note', { sessionId: 's1' })
 assert.equal(notes.errors.length, 0, notes.errors.join('; '))
 assert.equal(notes.data['1'].text, '入 1.1K · 出 50')
@@ -86,9 +88,13 @@ assert.deepEqual(parseRanges('No compressible ranges remain'), [])
 // 6c. 自动折叠开关（默认开，点一下变关，再点回开）
 const autoOff = await host.invoke('diet', { scope: { sessionId: 's1' }, action: 'auto' })
 assert.equal(autoOff.issues.length, 0, JSON.stringify(autoOff.issues))
-assert.ok(autoOff.effects.some((effect) => effect.type === 'toast' && effect.text === '自动折叠：关'), JSON.stringify(autoOff.effects))
+assert.ok(autoOff.effects.some((effect) => effect.type === 'toast' && /已关/.test(effect.text)), JSON.stringify(autoOff.effects))
+// App 偶尔一次点按调两遍：600ms 内的第二次要被吞掉，不能把开关翻回去
+const duplicate = await host.invoke('diet', { scope: { sessionId: 's1' }, action: 'auto' })
+assert.deepEqual(duplicate.effects, [], JSON.stringify(duplicate.effects))
+await new Promise((resolve) => setTimeout(resolve, 700))
 const autoOn = await host.invoke('diet', { scope: { sessionId: 's1' }, action: 'auto' })
-assert.ok(autoOn.effects.some((effect) => effect.type === 'toast' && effect.text === '自动折叠：开'), JSON.stringify(autoOn.effects))
+assert.ok(autoOn.effects.some((effect) => effect.type === 'toast' && /已开/.test(effect.text)), JSON.stringify(autoOn.effects))
 
 // 7. 复制报告
 const copy = await host.invoke('diet', { scope: { sessionId: 's1' }, action: 'copy' })
