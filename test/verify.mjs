@@ -62,6 +62,10 @@ assert.deepEqual(actions.items.map((item) => item.action), ['compact', 'auto', '
 
 // 5. 回合脚注
 assert.match(data.autoLabel, /自动折叠：开/)
+// 6d. 未缓存诊断：图表与表格的数据来自逐次请求的 usage
+assert.ok(Array.isArray(data.reqRows) && data.reqRows.length >= 1, JSON.stringify(data.reqRows))
+assert.equal(data.unvals.length, data.uncat.length)
+assert.ok(data.unvals.every((value) => typeof value === 'number'))
 
 const notes = host.subscribe('diet-note', { sessionId: 's1' })
 assert.equal(notes.errors.length, 0, notes.errors.join('; '))

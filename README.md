@@ -12,6 +12,17 @@
 | 每个回合的尾注 | `入 12K · 出 1.2K` |
 | 面板按钮 | **一键压缩**（插件自己通过 bili 折叠最旧的区间）、**自动折叠**（开关）、**复制报告** |
 
+
+### 缓存体检
+
+面板下半部分回答「钱花在哪」：
+
+- 一张柱状图：最近 8 次请求各自**未缓存**了多少 token（这部分按全价计费）；
+- 一张表：每次请求的未缓存量，以及那次请求**新产生了多少内容**（上一步输出 + 新工具结果 ≈ 字数 ÷ 3）；
+- 「平均未缓存」「最贵一次」两行汇总；
+- 当某次未缓存远大于新内容（> 4 倍且超过 4K）时，建议区会直接点出来——那通常意味着前面发生过历史改写（压缩）或工具面变化，整段重算了一次。
+
+这项只读：不改请求、不清洗工具输出，只是让「未缓存 = 这一轮新做的事」这件事变得可见。
 ## 它怎么算的
 
 全部来自当前会话的事件流（`sessions.get(id).snapshotEvents()`）：
@@ -67,7 +78,7 @@ node test/verify.mjs                                             # 用官方 cre
 
 ## English
 
-A native dsh-go plugin that folds the current session's event log into a glance: context-window usage in the composer strip, a panel ranking tool output by tool with cache-hit rate and over-8192-char result count, per-turn in/out notes, and one-tap **compact** plus **copy report**. The compact button asks the local billion-context daemon (18787+) for compressible ranges and folds them through its `compress` tool — no second tap, no model round-trip; without bili it degrades to filling a request into the composer. An in-plugin **auto fold** timer replaces bili's proxy-only autoFold: every 90 s, above 15% context, it folds the single oldest range (8 min minimum gap).
+A native dsh-go plugin that folds the current session's event log into a glance (including a per-request uncached-token chart/table so you can see what each turn newly billed at full price): context-window usage in the composer strip, a panel ranking tool output by tool with cache-hit rate and over-8192-char result count, per-turn in/out notes, and one-tap **compact** plus **copy report**. The compact button asks the local billion-context daemon (18787+) for compressible ranges and folds them through its `compress` tool — no second tap, no model round-trip; without bili it degrades to filling a request into the composer. An in-plugin **auto fold** timer replaces bili's proxy-only autoFold: every 90 s, above 15% context, it folds the single oldest range (8 min minimum gap).
 
 ## License
 
