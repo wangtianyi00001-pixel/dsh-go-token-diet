@@ -2,7 +2,10 @@
 // 不是自己造 ctx，而是让 createTestHost 当作 DSH + dsh-go 桥接。
 import assert from 'node:assert/strict'
 import { createTestHost } from '/root/.dsh/skills/dsh-go-plugin/kit/lib/testing.js'
-import { apply, name } from '../lib/index.js'
+import { apply, compressNow, name, parseRanges } from '../lib/index.js'
+
+// 测试里不碰真实 bili：插件认这个环境变量，直接走「没找到 bili」的降级分支。
+process.env.DSH_TOKEN_DIET_OFFLINE = '1'
 
 const big = 'x'.repeat(9000)
 const events = [
@@ -55,20 +58,37 @@ assert.equal(view.type, 'stack')
 assert.ok(view.children.some((node) => node.type === 'progress'))
 assert.ok(stats.bytes > 0)
 const actions = view.children.find((node) => node.type === 'actions')
-assert.deepEqual(actions.items.map((item) => item.action), ['compact', 'copy'])
+assert.deepEqual(actions.items.map((item) => item.action), ['compact', 'auto', 'copy'])
 
 // 5. 回合脚注
 const notes = host.subscribe('diet-note', { sessionId: 's1' })
 assert.equal(notes.errors.length, 0, notes.errors.join('; '))
 assert.equal(notes.data['1'].text, '入 1.1K · 出 50')
 
-// 6. 压缩动作 → 把请求插进输入框（/compact 被 bili 关掉了，不能再用 command）
+// 6. 压缩动作：bili 不在时降级成「填进输入框」，并且要带 pending（慢活动作）
 const compact = await host.invoke('diet', { scope: { sessionId: 's1' }, action: 'compact' })
 assert.equal(compact.issues.length, 0, JSON.stringify(compact.issues))
-const inserted = compact.effects.map((effect) => (effect.type === 'insert' ? effect.text : effect.insert)).find((text) => typeof text === 'string')
-assert.ok(inserted, JSON.stringify(compact.effects))
-assert.match(inserted, /compress/)
-assert.ok(!compact.effects.some((effect) => effect.type === 'command'), JSON.stringify(compact.effects))
+assert.ok(compact.pending, JSON.stringify(compact))
+const settled = await compact.settled
+assert.equal(settled.t, 'done', JSON.stringify(settled))
+const fallback = (settled.effects || []).find((effect) => effect.type === 'insert')
+assert.ok(fallback, JSON.stringify(settled))
+assert.match(fallback.text, /compress/)
+assert.ok((settled.effects || []).some((effect) => effect.type === 'toast' && typeof effect.text === 'string'))
+
+// 6b. acp_status 文本 → 可压区间
+assert.deepEqual(
+  parseRanges('Compressible ranges (2, oldest first):\n  m00150–m00220  Auth  70 msgs  12K\n  m00300-m00350 Deploy 20 msgs 4K\n'),
+  [{ startId: 'm00150', endId: 'm00220' }, { startId: 'm00300', endId: 'm00350' }],
+)
+assert.deepEqual(parseRanges('No compressible ranges remain'), [])
+
+// 6c. 自动折叠开关（默认开，点一下变关，再点回开）
+const autoOff = await host.invoke('diet', { scope: { sessionId: 's1' }, action: 'auto' })
+assert.equal(autoOff.issues.length, 0, JSON.stringify(autoOff.issues))
+assert.ok(autoOff.effects.some((effect) => effect.type === 'toast' && effect.text === '自动折叠：关'), JSON.stringify(autoOff.effects))
+const autoOn = await host.invoke('diet', { scope: { sessionId: 's1' }, action: 'auto' })
+assert.ok(autoOn.effects.some((effect) => effect.type === 'toast' && effect.text === '自动折叠：开'), JSON.stringify(autoOn.effects))
 
 // 7. 复制报告
 const copy = await host.invoke('diet', { scope: { sessionId: 's1' }, action: 'copy' })
@@ -97,4 +117,4 @@ assert.equal(emptyStrip.data.text, '暂无数据')
 empty.dispose()
 
 host.dispose()
-console.log('PASS  9 项：注册、胶囊、面板数据、视图、脚注、压缩动作、复制、英文、空会话')
+console.log('PASS  10 项：注册、胶囊、面板数据、视图、脚注、压缩动作、可压区间解析、自动折叠开关、复制、英文与空会话')
