@@ -8,7 +8,8 @@ const big = 'x'.repeat(9000)
 const events = [
   { type: 'request/context', data: { contextWindow: 4000, model: 'deepseek-chat', provider: 'deepseek' } },
   { type: 'tool/call', data: { turn: 1, step: 1, callId: 'c1', name: 'bash', arguments: '{}' } },
-  { type: 'tool/result', data: { turn: 1, step: 1, message: { callId: 'c1', content: [{ type: 'text', text: big }] } } },
+  // 真实日志里 id 在 message.toolCallId / message.source.callId，不在 message.callId。
+  { type: 'tool/result', data: { turn: 1, step: 1, message: { toolCallId: 'c1', source: { kind: 'tool', callId: 'c1' }, content: [{ type: 'text', text: big }] } } },
   { type: 'tool/call', data: { turn: 1, step: 2, callId: 'c2', name: 'read', arguments: '{}' } },
   { type: 'tool/result', data: { turn: 1, step: 2, message: { callId: 'c2', content: [{ type: 'text', text: 'y'.repeat(3000) }] } } },
   { type: 'assistant/message', data: { turn: 1, step: 1, usage: { inputTokens: 100, cacheReadTokens: 1000, outputTokens: 50 } } },
@@ -61,11 +62,13 @@ const notes = host.subscribe('diet-note', { sessionId: 's1' })
 assert.equal(notes.errors.length, 0, notes.errors.join('; '))
 assert.equal(notes.data['1'].text, '入 1.1K · 出 50')
 
-// 6. 一键压缩 → /compact
+// 6. 压缩动作 → 把请求插进输入框（/compact 被 bili 关掉了，不能再用 command）
 const compact = await host.invoke('diet', { scope: { sessionId: 's1' }, action: 'compact' })
 assert.equal(compact.issues.length, 0, JSON.stringify(compact.issues))
-const hasCommand = (effects, cmd) => effects.some((effect) => (effect.type === 'command' && effect.name === cmd) || effect.command === cmd)
-assert.ok(hasCommand(compact.effects, 'compact'), JSON.stringify(compact.effects))
+const inserted = compact.effects.map((effect) => (effect.type === 'insert' ? effect.text : effect.insert)).find((text) => typeof text === 'string')
+assert.ok(inserted, JSON.stringify(compact.effects))
+assert.match(inserted, /compress/)
+assert.ok(!compact.effects.some((effect) => effect.type === 'command'), JSON.stringify(compact.effects))
 
 // 7. 复制报告
 const copy = await host.invoke('diet', { scope: { sessionId: 's1' }, action: 'copy' })
