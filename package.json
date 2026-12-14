@@ -1,7 +1,7 @@
 {
   "name": "dsh-go-token-diet",
-  "version": "2.5.1",
-  "description": "Token diet for dsh-go: see what eats your context, then fold the oldest ranges with one tap through billion-context.",
+  "version": "2.6.0",
+  "description": "Token diet for dsh-go: see what eats your context, then fold the oldest ranges with one tap — through billion-context, or the host's own compaction when bili is absent.",
   "type": "module",
   "main": "lib/index.js",
   "dsh": {
@@ -10,7 +10,7 @@
     }
   },
   "engines": {
-    "dsh": ">=0.2.1-rc.2 <0.3.0-0"
+    "dsh": ">=0.2.1-rc.2 <0.4.0-0"
   },
   "dshGo": {
     "v": 1,
